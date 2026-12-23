@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Wire declarations for the version 1 client subset. See
+     https://github.com/swaywm/wlr-protocols/tree/master/unstable -->
+<protocol name="soluk_optional">
+  <copyright>
+    wlr-foreign-toplevel-management: Copyright © 2018 Ilia Bozhinov
+    wlr-layer-shell: Copyright © 2017 Drew DeVault
+
+    Permission to use, copy, modify, distribute, and sell this
+    software and its documentation for any purpose is hereby granted
+    without fee, provided that the above copyright notice appear in
+    all copies and that both that copyright notice and this permission
+    notice appear in supporting documentation, and that the name of
+    the copyright holders not be used in advertising or publicity
+    pertaining to distribution of the software without specific,
+    written prior permission.  The copyright holders make no
+    representations about the suitability of this software for any
+    purpose.  It is provided "as is" without express or implied
+    warranty.
+
+    THE COPYRIGHT HOLDERS DISCLAIM ALL WARRANTIES WITH REGARD TO THIS
+    SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+    FITNESS, IN NO EVENT SHALL THE COPYRIGHT HOLDERS BE LIABLE FOR ANY
+    SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+    WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN
+    AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+    ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+    THIS SOFTWARE.
+  </copyright>
+  <interface name="zwlr_foreign_toplevel_manager_v1" version="1">
+    <request name="stop"/>
+    <event name="toplevel"><arg name="handle" type="new_id" interface="zwlr_foreign_toplevel_handle_v1"/></event>
+    <event name="finished"/>
+  </interface>
+  <interface name="zwlr_foreign_toplevel_handle_v1" version="1">
+    <request name="set_maximized"/>
+    <request name="unset_maximized"/>
+    <request name="set_minimized"/>
+    <request name="unset_minimized"/>
+    <request name="activate"><arg name="seat" type="object" interface="wl_seat"/></request>
+    <request name="close"/>
+    <request name="set_rectangle">
+      <arg name="surface" type="object" interface="wl_surface"/>
+      <arg name="x" type="int"/><arg name="y" type="int"/><arg name="width" type="int"/><arg name="height" type="int"/>
+    </request>
+    <request name="destroy" type="destructor"/>
+    <event name="title"><arg name="title" type="string"/></event>
+    <event name="app_id"><arg name="app_id" type="string"/></event>
+    <event name="output_enter"><arg name="output" type="object" interface="wl_output"/></event>
+    <event name="output_leave"><arg name="output" type="object" interface="wl_output"/></event>
+    <event name="state"><arg name="state" type="array"/></event>
+    <event name="done"/>
+    <event name="closed"/>
+  </interface>
+  <interface name="zwlr_layer_shell_v1" version="1">
+    <request name="get_layer_surface">
+      <arg name="id" type="new_id" interface="zwlr_layer_surface_v1"/>
+      <arg name="surface" type="object" interface="wl_surface"/>
+      <arg name="output" type="object" interface="wl_output" allow-null="true"/>
+      <arg name="layer" type="uint"/><arg name="name" type="string"/>
+    </request>
+  </interface>
+  <interface name="zwlr_layer_surface_v1" version="1">
+    <request name="set_size"><arg name="width" type="uint"/><arg name="height" type="uint"/></request>
+    <request name="set_anchor"><arg name="anchor" type="uint"/></request>
+    <request name="set_exclusive_zone"><arg name="zone" type="int"/></request>
+    <request name="set_margin">
+      <arg name="top" type="int"/><arg name="right" type="int"/><arg name="bottom" type="int"/><arg name="left" type="int"/>
+    </request>
+    <request name="set_keyboard_interactivity"><arg name="mode" type="uint"/></request>
+    <request name="get_popup"><arg name="popup" type="object" interface="xdg_popup"/></request>
+    <request name="ack_configure"><arg name="serial" type="uint"/></request>
+    <request name="destroy" type="destructor"/>
+    <event name="configure"><arg name="serial" type="uint"/><arg name="width" type="uint"/><arg name="height" type="uint"/></event>
+    <event name="closed"/>
+  </interface>
+</protocol>

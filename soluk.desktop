@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Soluk
+GenericName=Task Manager
+Comment=Monitor processes, performance and services
+Exec=soluk
+Icon=soluk
+Type=Application
+Categories=System;Monitor;
+Keywords=CPU;GPU;RAM;process;task;temperature;
+StartupWMClass=soluk
+StartupNotify=true
+Terminal=false
