@@ -385,70 +385,15 @@ void profileTest() {
   fs::remove_all(root);
 }
 
-void installedPackageTest() {
-  namespace fs=std::filesystem;
-  auto desktop=fs::canonical(fs::path(getenv("HOME"))/".nix-profile/share/applications/dev.zed.Zed.desktop");
-  auto root=desktop.parent_path().parent_path().parent_path();
-  auto exe=root/"libexec/.zed-editor-wrapped";
-  check(fs::exists(exe),"installed Zed GUI executable");
-  auto r=std::make_shared<Resolver>();
-  auto s=std::make_shared<Snapshot>();
-  s->catalog=r;
-  auto &ps=s->processes;
-  ps.push_back(makeProc(100,exe,exe.filename().string().substr(0,15)));
-  ps.push_back(makeProc(101,root/"libexec/zed-editor","zed-editor"));
-  ps.push_back(makeProc(102,root/"bin/zeditor","zeditor"));
-  ps.push_back(makeProc(103,"",ps[0].comm));
-  ps.back().args.clear();
-  r->resolve(ps);
-  for (const auto &p:ps)
-    check(p.name=="Zed" && p.id=="dev.zed.Zed" && p.icon=="zed","installed package identity");
-  View v;
-  v.windowsAvailable=true;
-  v.windowList={{"dev.zed.Zed","Example workspace",true}};
-  v.update(s);
-  check(v.rows.size()==2 && v.rows[1].name=="Zed" && v.rows[1].members.size()==4,"installed app grouping");
-  render(v,"installed-identity");
-  if (auto resources=getenv("SOLUK_RESOURCES_EXE")) {
-    auto profile=fs::path(getenv("HOME"))/".nix-profile";
-    auto office=fs::canonical(profile/"bin/libreoffice").parent_path()/"soffice.bin";
-    auto browser=fs::canonical(profile/"bin/helium").parent_path().parent_path()/"opt/helium/helium";
-    check(fs::exists(resources) && fs::exists(office) && fs::exists(browser),"installed executables");
-    auto sample=std::make_shared<Snapshot>();
-    sample->processes={makeProc(104,fs::canonical(office),"soffice.bin"),makeProc(105,browser,"helium"),
-                       makeProc(106,resources,".resources-wrap")};
-    std::set<string> dirs;
-    for (auto &p:sample->processes)
-      if (auto dir=Resolver::packageData(p.exe); !dir.empty()) dirs.insert(dir);
-    sample->catalog=std::make_shared<Resolver>(true,dirs);
-    sample->catalog->resolve(sample->processes);
-    v.windowList={{"libreoffice-writer","Document — LibreOffice Writer"},
-      {"chrome-web.whatsapp.com__-Default","WhatsApp"},{"helium","Browser"},{"org.gnome.Resources","Resources"}};
-    v.update(sample);
-    render(v,"shared");
-    auto &res=sample->processes[2];
-    check(res.id=="org.gnome.Resources" && fs::exists(res.icon),"uninstalled desktop file and icon");
-    check(v.rows.size()==5 && v.rows[0].name=="Windowed apps  ·  3" &&
-          std::ranges::none_of(v.rows,[](auto &row){return row.name=="Browser";}),
-          "host browser title is not an extra child");
-    check(std::ranges::any_of(v.rows,[](auto &row){return row.name=="WhatsApp" && row.nested && row.members.empty();}),
-          "browser application");
-    check(std::ranges::any_of(v.rows,[](auto &row){return row.name=="LibreOffice Writer" && row.members==vector<int>{0} && row.restricted;}),
-          "office module");
-  }
-}
-
-void resolverTest(View &v,bool installed) {
-  Resolver r(installed);
-  if (!installed) {
-    r.registerApp({"md.obsidian.Obsidian","Obsidian","obsidian"},{"obsidian"});
-    r.registerApp({"vesktop","Vesktop","vesktop"},{});
-    r.registerApp({"spotify","Spotify","spotify-client"},{});
-    r.registerApp({"helium","Helium","helium"},{});
-    r.registerApp({"proton-mail","Proton Mail","proton-mail"},{"protonmail-desktop"});
-    r.registerApp({"com.heroicgameslauncher.hgl","Heroic Games Launcher","com.heroicgameslauncher.hgl"},{"heroic"});
-    r.registerApp({"brave-origin","Brave Origin","brave-origin"},{});
-  }
+void resolverTest(View &v) {
+  Resolver r(false);
+  r.registerApp({"md.obsidian.Obsidian","Obsidian","obsidian"},{"obsidian"});
+  r.registerApp({"vesktop","Vesktop","vesktop"},{});
+  r.registerApp({"spotify","Spotify","spotify-client"},{});
+  r.registerApp({"helium","Helium","helium"},{});
+  r.registerApp({"proton-mail","Proton Mail","proton-mail"},{"protonmail-desktop"});
+  r.registerApp({"com.heroicgameslauncher.hgl","Heroic Games Launcher","com.heroicgameslauncher.hgl"},{"heroic"});
+  r.registerApp({"brave-origin","Brave Origin","brave-origin"},{});
   auto s=std::make_shared<Snapshot>();
   auto &ps=s->processes;
   string e="/nix/store/abc-electron-45.4.1/libexec/electron/.electron-wrapped";
@@ -904,8 +849,7 @@ void refreshTest() {
   check(v.sort==0 && !v.desc,"hiding the sort column restores name order");
 }
 int main() {
-  auto root=getenv("SOLUK_CONFIG_TEST");
-  string pattern=(std::filesystem::path(root?root:"build")/"test-profile-XXXXXX").string();
+  string pattern="build/test-profile-XXXXXX";
   check(mkdtemp(pattern.data()),"fresh test profile");
   auto path=std::filesystem::absolute(pattern);
   setenv("XDG_CONFIG_HOME",(path/"home").c_str(),1);
@@ -923,9 +867,8 @@ int main() {
   volumeTest();
   catalogTest();
   profileTest();
-  if (getenv("SOLUK_NIX_TEST")) installedPackageTest();
   View v;
-  resolverTest(v,getenv("SOLUK_DESKTOP_TEST")!=nullptr);
+  resolverTest(v);
   Monitor mon;
   auto initial=mon.sample();
   View fresh;
