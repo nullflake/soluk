@@ -123,10 +123,10 @@ class Display:
             self.click(764, 28)
             self.stage = 4
         elif self.stage == 4:
-            self.click(300, 388)  # Show the built-in buttons
+            self.click(300, 411)  # Show the built-in buttons
             self.stage = 4.5
         elif self.stage == 4.5 and self.modes == [2, 1]:
-            self.click(344, 472)
+            self.click(344, 495)
             self.stage = 5
         elif self.stage == 5 and self.overlay:
             assert (width, height) == (525, 310)

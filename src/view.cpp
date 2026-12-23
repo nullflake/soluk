@@ -547,6 +547,7 @@ void View::act(Action action,int arg) {
       break;
     case Span: span=arg; break;
     case Interval: interval=arg; break;
+    case Theme: theme=std::clamp(arg,0,2); break;
     case NativeControls:
       nativeControls=!nativeControls;
       if (platform) platform(action);

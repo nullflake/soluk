@@ -1,5 +1,6 @@
 #pragma once
 #include "model.hpp"
+#include "theme.hpp"
 #include <cairo.h>
 #include <deque>
 #include <set>
@@ -19,7 +20,7 @@ struct TableLayout {
 enum Action {
   None, Move, Minimize, Maximize, Close, Tab, Search, Clear, Sort, Select,
   Expand, Inspect, Signal, Confirm, Cancel, Reveal, Scroll, Refresh, Settings, Column, Resize, Interval, Compact, Pin, Shortcut, Span,
-  Device, Trend, Tune, Nice, Core, RunUnit, Filter, WindowAction, WindowOnly, UnitSort, NativeControls, System, Jump, Copy, Logs
+  Device, Trend, Tune, Nice, Core, RunUnit, Filter, WindowAction, WindowOnly, UnitSort, NativeControls, System, Jump, Copy, Logs, Theme
 };
 struct Hit {
   int x{}, y{}, w{}, h{};
@@ -70,6 +71,10 @@ struct View {
   bool windowsAvailable=false,tip=false,unitDesc=false;
   bool nativeControls=true; // The desktop draws or replaces the window buttons
   int unitSort{};
+  static constexpr int followSystem=0, light=1, dark=2;
+  int theme=followSystem;
+  Palette desktop=darkPalette; // What the system asks for
+  const Palette &palette() const { return theme==light?lightPalette:theme==dark?darkPalette:desktop; }
   int normalW=1080,normalH=728;
   double startX{},partialScroll{};
   std::set<int> affinity;

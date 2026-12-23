@@ -12,7 +12,7 @@ void View::preferences(bool save) {
     std::ostringstream out;
     out<<"1 "<<normalW<<" "<<normalH<<" "<<interval<<" "<<span<<" "<<sort<<" "<<desc<<"\n";
     for (int id:order) out<<id<<" "<<widths[id]<<" "<<hidden.contains(id)<<"\n";
-    out<<"native "<<nativeControls<<"\n";
+    out<<"native "<<nativeControls<<"\n"<<"theme "<<theme<<"\n";
     if (!g_mkdir_with_parents(dir.c_str(),0700))
       g_file_set_contents(path.c_str(),out.str().c_str(),-1,nullptr);
     return;
@@ -32,8 +32,11 @@ void View::preferences(bool save) {
     sizes[id]=std::clamp(width,58,330);
     if (off) hide.insert(id);
   }
-  bool value;
-  for (string name;in>>name>>value;) if (name=="native") nativeControls=value;
+  int value;
+  for (string name;in>>name>>value;) {
+    if (name=="native") nativeControls=value;
+    if (name=="theme" && value>=followSystem && value<=dark) theme=value;
+  }
   widths=sizes; order=ids; hidden=hide;
   normalW=w=std::clamp(x,800,8192);
   normalH=h=std::clamp(y,560,8192);

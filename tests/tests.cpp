@@ -801,8 +801,31 @@ void configTest() {
   old.sort=1;
   check(now.nativeControls,"native window controls by default");
   old.nativeControls=false;
+  check(now.theme==View::followSystem,"follow the system theme by default");
+  old.theme=View::light;
   old.preferences(true); now.preferences(false);
-  check(now.interval==5000 && now.w==1280 && now.hidden.empty() && !now.nativeControls && now.sort==0,"preferences roundtrip");
+  check(now.interval==5000 && now.w==1280 && now.hidden.empty() && !now.nativeControls && now.theme==View::light && now.sort==0,"preferences roundtrip");
+}
+void themeTest() {
+  namespace fs=std::filesystem;
+  auto path=fs::path(getenv("XDG_CONFIG_HOME"))/"colors.toml";
+  auto custom=[&](const char *text){ std::ofstream(path)<<text; return customPalette(path); };
+  auto readable=[](const Palette &p) {
+    for (int ink:{p.fg,p.muted,p.dim,p.accent}) if (contrast(ink,p.card)<4.5 || contrast(ink,p.bg)<4.5) return false;
+    for (int ink:p.colors) if (contrast(ink,p.card)<3) return false;
+    for (int ink:p.second) if (contrast(ink,p.card)<3) return false;
+    return contrast(p.red,p.danger)>=4.5 && contrast(p.fg,p.blue)>=4.5 && contrast(p.faint,p.card)>=3;
+  };
+  check(readable(darkPalette) && readable(lightPalette),"readable built-in palettes");
+  check(!customPalette(path),"no custom colors");
+  auto p=custom("# Comment\nbackground = \"#e1e3e4\"\nforeground=\"#191C1F\"\naccent = \"#2752b5\" # Blue\ndisk = \"#cd8b26\"\n");
+  check(p && p->bg==0xe1e3e4 && p->fg==0x191c1f && p->accent==0x2752b5 && p->colors[0]==p->accent,"custom colors");
+  check(p->scrim==lightPalette.scrim && readable(*p),"light custom palette");
+  p=custom("background = \"#191c1f\"\nforeground = \"#c4c7ca\"\naccent = \"#334455\"\ncard = \"#c0c0c0\"\nerror = \"#501010\"\n");
+  check(p && p->scrim==darkPalette.scrim && readable(*p),"correct illegible custom colors");
+  check(!custom("background = \"#888888\"\nforeground = \"#999999\"\naccent = \"#0000ff\"\n"),"reject unreadable text");
+  check(!custom("background = \"#191c1f\"\nforeground = \"#fff\"\naccent = \"{{colors}}\"\n"),"reject malformed colors");
+  fs::remove(path);
 }
 void refreshTest() {
   auto s=std::make_shared<Snapshot>();
@@ -855,6 +878,7 @@ int main() {
   setenv("XDG_CONFIG_HOME",(path/"home").c_str(),1);
   setenv("XDG_CONFIG_DIRS",(path/"system").c_str(),1);
   configTest();
+  themeTest();
   refreshTest();
   Process p;
   check(parseStat("12 (odd ) name) S 34 1 1 0 -1 1 1 1 1 1 8 9 0 0 20 -3 7 0 911 888 3",p)

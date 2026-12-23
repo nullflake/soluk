@@ -163,6 +163,79 @@ bool primary() {
   return true;
 }
 
+// Theming tools can write colors.toml. Without it the desktop's light or dark
+// preference picks a palette.
+constexpr char appearance[]="org.freedesktop.appearance";
+bool preferLight=false;
+void restyle() {
+  auto custom=customPalette(string(g_get_user_config_dir())+"/soluk/colors.toml");
+  view.desktop=custom?*custom:preferLight?lightPalette:darkPalette;
+  changed.clear();
+  hoverOnly=false;
+  dirty=true;
+}
+void setScheme(GVariant *value) {
+  // Older portals wrap the value twice.
+  g_variant_ref(value);
+  while (g_variant_is_of_type(value,G_VARIANT_TYPE_VARIANT)) {
+    auto inner=g_variant_get_variant(value);
+    g_variant_unref(value);
+    value=inner;
+  }
+  if (g_variant_is_of_type(value,G_VARIANT_TYPE_UINT32)) preferLight=g_variant_get_uint32(value)==2;
+  g_variant_unref(value);
+}
+void schemeReply(GObject *bus,GAsyncResult *result,void*) {
+  auto reply=g_dbus_connection_call_finish(G_DBUS_CONNECTION(bus),result,nullptr);
+  if (!reply) return;
+  auto value=g_variant_get_child_value(reply,0);
+  setScheme(value);
+  g_variant_unref(value); g_variant_unref(reply);
+  restyle();
+}
+void schemeChanged(GDBusConnection*,const char*,const char*,const char*,const char*,GVariant *args,void*) {
+  const char *group,*key;
+  GVariant *value;
+  g_variant_get(args,"(&s&s@v)",&group,&key,&value);
+  if (!strcmp(key,"color-scheme")) { setScheme(value); restyle(); }
+  g_variant_unref(value);
+}
+void followTheme() {
+  constexpr char settings[]="org.freedesktop.portal.Settings",path[]="/org/freedesktop/portal/desktop";
+  if (sessionBus) {
+    g_dbus_connection_signal_subscribe(sessionBus,portal,settings,"SettingChanged",path,appearance,
+        G_DBUS_SIGNAL_FLAGS_NONE,schemeChanged,nullptr,nullptr);
+    // Wait briefly to open in the right colors, but never hold up the window.
+    auto ask=[]{ return g_variant_new("(ss)",appearance,"color-scheme"); };
+    GError *error=nullptr;
+    auto reply=g_dbus_connection_call_sync(sessionBus,portal,path,settings,"Read",ask(),G_VARIANT_TYPE("(v)"),
+        G_DBUS_CALL_FLAGS_NONE,300,nullptr,&error);
+    if (reply) {
+      auto value=g_variant_get_child_value(reply,0);
+      setScheme(value);
+      g_variant_unref(value); g_variant_unref(reply);
+    } else if (g_error_matches(error,G_IO_ERROR,G_IO_ERROR_TIMED_OUT))
+      g_dbus_connection_call(sessionBus,portal,path,settings,"Read",ask(),G_VARIANT_TYPE("(v)"),
+          G_DBUS_CALL_FLAGS_NONE,-1,nullptr,schemeReply,nullptr);
+    g_clear_error(&error);
+  }
+  restyle();
+  // The folder has to exist to be watched.
+  auto folder=string(g_get_user_config_dir())+"/soluk";
+  if (g_mkdir_with_parents(folder.c_str(),0700)) return;
+  auto file=g_file_new_for_path((folder+"/colors.toml").c_str());
+  static auto monitor=g_file_monitor_file(file,G_FILE_MONITOR_WATCH_MOVES,nullptr,nullptr);
+  g_object_unref(file);
+  if (!monitor) return;
+  // Tools may empty the file before they fill it, so wait until it settles.
+  static guint settle=0;
+  auto touched=+[](GFileMonitor*,GFile*,GFile*,GFileMonitorEvent,void*) {
+    if (settle) g_source_remove(settle);
+    settle=g_timeout_add(120,[](void*)->gboolean{ settle=0; restyle(); return false; },nullptr);
+  };
+  g_signal_connect(monitor,"changed",G_CALLBACK(touched),nullptr);
+}
+
 // The journal can take a moment to search, so read it without blocking.
 void readJournal(Unit unit) {
   vector<const char*> args{"journalctl"};

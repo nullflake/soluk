@@ -3,7 +3,7 @@ XML := $(shell pkg-config --variable=pkgdatadir wayland-protocols)
 CPPFLAGS += -Isrc -Ibuild $(shell pkg-config --cflags $(PKGS))
 CXXFLAGS += -std=c++23 -O2 -Wall -Wextra -Wno-missing-field-initializers -MMD -MP -pthread
 LDLIBS += $(shell pkg-config --libs $(PKGS)) -ldl -pthread
-COMMON = build/providers.o build/identity.o build/preferences.o build/traffic.o build/system.o build/model.o build/monitor.o build/gpu.o build/view.o build/paint.o
+COMMON = build/providers.o build/identity.o build/preferences.o build/theme.o build/traffic.o build/system.o build/model.o build/monitor.o build/gpu.o build/view.o build/paint.o
 PROTOCOLS = decoration shell scale viewport cursor tablet foreign activation optional
 PROTO = $(PROTOCOLS:%=build/%.o)
 .PHONY: all test clean

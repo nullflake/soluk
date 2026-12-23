@@ -1,8 +1,8 @@
 void Painter::settings() {
   v.hits.clear();
   hit(0,0,w,h,Cancel);
-  rect(0,0,w,h,0x090c10,0,.6);
-  constexpr int height=458;
+  rect(0,0,w,h,0x090c10,0,tone.scrim);
+  constexpr int height=504;
   int x=(w-620)/2,y=(h-height)/2;
   hit(x,y,620,height,None);
   rect(x,y,620,height,line,14);
@@ -10,39 +10,41 @@ void Painter::settings() {
   text(x+24,y+30,500,"Settings",19,fg,630);
   if (hit(x+561,y+12,36,36,Cancel)) rect(x+561,y+12,36,36,raised,7);
   text(x+561,y+30,36,"×",21,muted,500,1);
-  for (int dy:{56,126,310,364}) rect(x+24,y+dy,572,1,line);
+  for (int dy:{56,172,356,410}) rect(x+24,y+dy,572,1,line);
   text(x+24,y+91,180,"Refresh interval",14,fg,540);
   segments(x+268,y+75,82,{"0.5 s","1 s","2 s","5 s"},Interval,{500,1000,2000,5000},v.interval);
-  text(x+24,y+150,210,"Process columns",14,fg,570);
-  text(x+226,y+150,370,"PID, PPID and Nice appear in Details only",12,muted,450,2);
+  text(x+24,y+137,180,"Theme",14,fg,540);
+  segments(x+268,y+121,109,{"System","Light","Dark"},Theme,{View::followSystem,View::light,View::dark},v.theme);
+  text(x+24,y+196,210,"Process columns",14,fg,570);
+  text(x+226,y+196,370,"PID, PPID and Nice appear in Details only",12,muted,450,2);
   for (int id=1;id<=11;id++) {
     bool on=!v.hidden.contains(id);
-    int left=x+24+(id-1)%4*147,cy=y+183+(id-1)/4*32;
+    int left=x+24+(id-1)%4*147,cy=y+229+(id-1)/4*32;
     if (hit(left-6,cy-15,140,30,Column,id)) rect(left-6,cy-15,140,30,raised,5);
     rect(left,cy-8,16,16,on?accent:dim,4);
     if (on) path({{left+4.,cy+0.},{left+7.,cy+3.},{left+12.,cy-3.}},bg,1.8);
     else rect(left+1,cy-7,14,14,card,3);
     text(left+26,cy,108,columns[id],13,on?fg:muted,510);
   }
-  text(x+24,y+283,572,"Drag a header to reorder columns or its right edge to resize.",12,muted);
-  if (hit(x+18,y+317,584,40,NativeControls)) rect(x+18,y+317,584,40,raised,6);
+  text(x+24,y+329,572,"Drag a header to reorder columns or its right edge to resize.",12,muted);
+  if (hit(x+18,y+363,584,40,NativeControls)) rect(x+18,y+363,584,40,raised,6);
   bool native=v.nativeControls;
-  rect(x+24,y+329,16,16,native?accent:dim,4);
-  if (native) path({{x+28.,y+337.},{x+31.,y+340.},{x+36.,y+334.}},bg,1.8);
-  else rect(x+25,y+330,14,14,card,3);
-  text(x+50,y+337,220,"Use native window controls",14,fg,540);
-  text(x+276,y+337,320,native?"Clear to show Soluk's own window buttons":"Minimize, maximize and close are in the header",12,muted,450,2);
-  text(x+24,y+388,180,"Window",14,fg,540);
-  button(x+24,y+405,156,"Compact view",Compact);
-  if (v.canPin) button(x+188,y+405,138,"Keep on top",Pin);
-  text(x+347,y+388,249,"Global shortcut",14,fg,540);
-  button(x+347,y+405,249,v.shortcut?"Ctrl+Shift+Esc enabled":"Request Ctrl+Shift+Esc",Shortcut);
+  rect(x+24,y+375,16,16,native?accent:dim,4);
+  if (native) path({{x+28.,y+383.},{x+31.,y+386.},{x+36.,y+380.}},bg,1.8);
+  else rect(x+25,y+376,14,14,card,3);
+  text(x+50,y+383,220,"Use native window controls",14,fg,540);
+  text(x+276,y+383,320,native?"Clear to show Soluk's own window buttons":"Minimize, maximize and close are in the header",12,muted,450,2);
+  text(x+24,y+434,180,"Window",14,fg,540);
+  button(x+24,y+451,156,"Compact view",Compact);
+  if (v.canPin) button(x+188,y+451,138,"Keep on top",Pin);
+  text(x+347,y+434,249,"Global shortcut",14,fg,540);
+  button(x+347,y+451,249,v.shortcut?"Ctrl+Shift+Esc enabled":"Request Ctrl+Shift+Esc",Shortcut);
 }
 // Recent journal entries of one service
 void Painter::journal() {
   v.hits.clear();
   hit(0,0,w,h,Cancel);
-  rect(0,0,w,h,0x090c10,0,.64);
+  rect(0,0,w,h,0x090c10,0,tone.scrim);
   constexpr int step=19;
   int width=std::min(w-48,1040),height=std::min(h-48,760),x=(w-width)/2,y=(h-height)/2;
   hit(x,y,width,height,None);

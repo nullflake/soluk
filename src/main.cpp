@@ -62,9 +62,9 @@ string repeatText;
 uint32_t serialIn=0,serialPress=0;
 
 bool hoverOnly=false;
+vector<Hit> changed;
 #include "desktop.inc"
 Hit oldHover,newHover;
-vector<Hit> changed;
 struct Buffer {
   wl_buffer *handle{};
   int width{},height{};
@@ -642,6 +642,7 @@ int main(int argc,char **argv) try {
   if (!privateDisplay) {
     view.preferences(false);
     view.save=[]{ view.preferences(true); };
+    followTheme();
   }
   auto display=wl_display_connect(nullptr);
   if (!display) throw std::runtime_error(std::string("Could not connect to Wayland: ")+strerror(errno));

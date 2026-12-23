@@ -12,11 +12,12 @@
 namespace iz {
 namespace {
 using std::to_string;
-constexpr int bg=0x191c1f, card=0x232629, raised=0x2d3135, line=0x383c40,
-  fg=0xe2e6eb, muted=0xb5bcc5, dim=0x959eaa, faint=0x737c87, danger=0x462b32, accent=0x9bc2ed, blue=0x33485f,
-  red=0xf19a9f, green=0x85cbaf;
-constexpr int colors[]={accent,0xc3a9ef,green,0xe9ba82,0x82cddc};
-constexpr int second[]={0xe58fb4,0xa9a4f5}; // Writes and uploads
+Palette tone=darkPalette; // Of the view being painted
+const int &bg=tone.bg, &card=tone.card, &raised=tone.raised, &line=tone.line,
+  &fg=tone.fg, &muted=tone.muted, &dim=tone.dim, &faint=tone.faint, &danger=tone.danger, &accent=tone.accent, &blue=tone.blue,
+  &red=tone.red, &green=tone.green;
+const auto &colors=tone.colors;
+const auto &second=tone.second;
 const char *columns[]={"Name","PID","CPU","Memory","Disk","GPU","VRAM","PPID","Nice","TCP","Encode","Decode"};
 const string labels[]={"CPU","Memory","GPU","Disk","Network"};
 string rate(double val) { return val<0?"—":bytes(val)+"/s"; }
@@ -209,7 +210,7 @@ struct Painter {
   }
   void button(int x,int y,int width,string name,Action a,int arg=0,int color=fg,int fill=raised) {
     bool hover=hit(x,y,width,32,a,arg);
-    int lit=fill==accent?0xb7d5f6:fill==danger?0x563039:line;
+    int lit=fill==accent?tone.bright:fill==danger?tone.alarm:line;
     rect(x,y,width,32,hover?lit:fill,7);
     text(x+4,y+16,width-8,name,13,color,fill==accent?620:550,1);
   }
@@ -576,7 +577,7 @@ void Painter::table() {
         case 11: str=percentage(r.dec); break;
       }
       // Shade only notable use, so busy rows stand out from idle ones.
-      if (ratio>=.03 && !chosen) rect(x+1,y+1,width-2,stride-3,0x6c9cd3,3,.05+.33*std::min(1.,ratio));
+      if (ratio>=.03 && !chosen) rect(x+1,y+1,width-2,stride-3,tone.heat,3,.05+.33*std::min(1.,ratio));
       bool idle=str=="—" || str=="0%" || str=="0 B/s" || str=="0 B";
       text(x+3,cy,width-12,str,13,idle?(chosen?dim:faint):(id==1||id>=7?muted:fg),450,2);
       x+=width;
@@ -857,7 +858,7 @@ void Painter::dialogs() {
       last=group;
     }
     int x=std::clamp(v.menuX,6,std::max(6,w-248)),y=std::clamp(v.menuY,6,std::max(6,h-height-8));
-    rect(x-3,y-1,246,height+6,0x000000,13,.32);
+    rect(x-3,y-1,246,height+6,0x000000,13,tone.shadow);
     rect(x,y,240,height,line,11); rect(x+1,y+1,238,height-2,card,10);
     hit(x,y,240,height,None);
     y+=6;
@@ -872,7 +873,7 @@ void Painter::dialogs() {
       }
       last=group;
       hit(x+6,y,228,32,a,arg);
-      if (n++==v.menuPos) rect(x+6,y,228,32,group==3?0x482c32:blue,6);
+      if (n++==v.menuPos) rect(x+6,y,228,32,group==3?danger:blue,6);
       int color=group==3?red:muted;
       menuIcon(x+24,y+16,a,arg,color);
       text(x+44,y+16,180,label,14,group==3?red:fg);
@@ -881,7 +882,7 @@ void Painter::dialogs() {
     }
     return;
   }
-  rect(0,0,w,h,0x090c10,0,.64);
+  rect(0,0,w,h,0x090c10,0,tone.scrim);
   int coreRows=std::clamp((int(s.cores.size())+7)/8,1,5);
   int width=v.pending?466:std::min(w-80,790),height=v.pending==View::cores?195+39*coreRows:206;
   int x=(w-width)/2,y=(h-height)/2;
@@ -1028,5 +1029,8 @@ void Painter::dialogs() {
   button(x+width-127,y+height-54,105,"Close",Cancel,0,bg,accent);
 }
 }
-void View::paint(cairo_t *cr) { Painter(*this,cr).draw(); }
+void View::paint(cairo_t *cr) {
+  tone=palette();
+  Painter(*this,cr).draw();
+}
 }
